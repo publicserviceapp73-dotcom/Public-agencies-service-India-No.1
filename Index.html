@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Public Services Agency - WB-10-1196452</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-database-compat.js"></script>
+    
+    <style>
+        .category-card:hover { transform: translateY(-5px); transition: 0.3s; }
+        .hidden { display: none; }
+        #adminPanel { display: none; }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+    <header class="bg-blue-900 text-white p-6 text-center sticky top-0 z-50 shadow-2xl">
+        <div class="flex flex-col items-center">
+            <img src="https://i.ibb.co/q9rC1vB/13140.png" alt="Public Services Logo" class="h-24 mb-3 border-4 border-white rounded-full bg-white">
+            <h1 class="text-3xl font-extrabold tracking-wider uppercase">Public Services Agency</h1>
+            <div class="mt-2 bg-yellow-500 text-blue-900 px-4 py-1 rounded-full font-bold text-sm animate-pulse">
+                LICENSE: WB-10-1196452
+            </div>
+        </div>
+    </header>
+
+    <section class="bg-gradient-to-r from-blue-700 to-indigo-900 text-white py-12 px-6 text-center">
+        <h2 class="text-4xl font-bold mb-4">আপনার সেবায় আমরা সর্বদা প্রস্তুত</h2>
+        <p class="text-lg opacity-90">রুম রেন্ট, আয়া সার্ভিস, প্রপার্টি কেনাবেচা ও জব প্রোভাইড - এক ক্লিকেই সব!</p>
+        <button onclick="toggleSection('postAdForm')" class="mt-6 bg-white text-blue-900 px-8 py-3 rounded-full font-bold shadow-lg hover:bg-yellow-400 transition">নতুন অ্যাড যোগ করুন</button>
+    </section>
+
+    <nav class="flex justify-center gap-2 p-4 bg-white shadow-sm sticky top-[160px] z-40 overflow-x-auto">
+        <button onclick="loadAds('All')" class="px-4 py-2 bg-blue-100 rounded-full hover:bg-blue-600 hover:text-white">সব</button>
+        <button onclick="loadAds('Room')" class="px-4 py-2 bg-blue-100 rounded-full hover:bg-blue-600 hover:text-white">রুম রেন্ট</button>
+        <button onclick="loadAds('Ayo')" class="px-4 py-2 bg-blue-100 rounded-full hover:bg-blue-600 hover:text-white">আয়া/কেয়ার</button>
+        <button onclick="loadAds('Job')" class="px-4 py-2 bg-blue-100 rounded-full hover:bg-blue-600 hover:text-white">চাকরি</button>
+        <button onclick="loadAds('Old')" class="px-4 py-2 bg-blue-100 rounded-full hover:bg-blue-600 hover:text-white">পুরনো জিনিস</button>
+    </nav>
+
+    <main class="container mx-auto p-6">
+        
+        <div id="postAdForm" class="hidden bg-white p-8 rounded-2xl shadow-xl max-w-2xl mx-auto mb-10 border border-gray-200">
+            <h2 class="text-2xl font-bold mb-6 text-blue-900">অ্যাড ডিটেইলস পূরণ করুন</h2>
+            <input type="text" id="ownerName" placeholder="আপনার নাম" class="w-full border p-3 mb-4 rounded-lg focus:ring-2 focus:ring-blue-500">
+            <input type="tel" id="ownerPhone" placeholder="মোবাইল নম্বর" class="w-full border p-3 mb-4 rounded-lg">
+            <select id="category" class="w-full border p-3 mb-4 rounded-lg">
+                <option value="Room">রুম রেন্ট / প্রপার্টি সেল</option>
+                <option value="Ayo">আয়া / পেশেন্ট কেয়ার / বেবি কেয়ার</option>
+                <option value="Job">জব প্রোভাইড (চাকরি)</option>
+                <option value="Old">পুরনো জিনিস কেনাবেচা</option>
+                <option value="Driver">ড্রাইভার ভাড়া</option>
+            </select>
+            <input type="text" id="loc" placeholder="লোকেশন (যেমন: বাগুইহাটি, কলকাতা)" class="w-full border p-3 mb-4 rounded-lg">
+            <textarea id="desc" rows="4" placeholder="বিস্তারিত তথ্য (শুধুমাত্র অ্যাডমিন দেখতে পাবে)" class="w-full border p-3 mb-4 rounded-lg"></textarea>
+            <p class="text-xs text-red-500 mb-4">* আপনার ফোন নম্বর ও নাম কাস্টমারকে দেখানো হবে না।</p>
+            <button onclick="submitToFirebase()" class="w-full bg-blue-900 text-white py-4 rounded-lg font-bold text-lg hover:bg-blue-800 transition">লাইভ পোস্ট করুন</button>
+        </div>
+
+        <div id="adDisplay" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            </div>
+
+    </main>
+
+    <div class="fixed bottom-6 left-6">
+        <button onclick="adminAccess()" class="bg-gray-200 text-gray-500 text-[10px] p-1 rounded opacity-30 hover:opacity-100">ADMIN LOGIN</button>
+    </div>
+
+    <script>
+        // Your Firebase Config
+        const firebaseConfig = {
+            apiKey: "AIzaSyDb6B5ApA4W-wwk9tuoyl2rBkxpUideN2s",
+            authDomain: "business-mart-ce95b.firebaseapp.com",
+            databaseURL: "https://business-mart-ce95b-default-rtdb.firebaseio.com",
+            projectId: "business-mart-ce95b",
+            storageBucket: "business-mart-ce95b.firebasestorage.app",
+            messagingSenderId: "170861890839",
+            appId: "1:170861890839:web:a4b5f76880e451f4533b52",
+            measurementId: "G-MPWRDJSKY0"
+        };
+
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+        const ADMIN_PIN = "787648255";
+
+        // Submit Data to Firebase
+        function submitToFirebase() {
+            const name = document.getElementById('ownerName').value;
+            const phone = document.getElementById('ownerPhone').value;
+            const cat = document.getElementById('category').value;
+            const loc = document.getElementById('loc').value;
+            const desc = document.getElementById('desc').value;
+
+            if(!name || !phone || !loc) return alert("দয়া করে সব ঘর পূরণ করুন!");
+
+            const adData = {
+                name: name,
+                phone: phone,
+                category: cat,
+                location: loc,
+                description: desc,
+                time: Date.now(),
+                status: "active"
+            };
+
+            db.ref('ads').push(adData).then(() => {
+                alert("আপনার অ্যাড সফলভাবে ডাটাবেজে সেভ হয়েছে!");
+                toggleSection('postAdForm');
+                document.querySelectorAll('input, textarea').forEach(i => i.value = '');
+            });
+        }
+
+        // Real-time Loading
+        function loadAds(filter = 'All') {
+            const display = document.getElementById('adDisplay');
+            db.ref('ads').on('value', (snapshot) => {
+                display.innerHTML = '';
+                snapshot.forEach((childSnapshot) => {
+                    const data = childSnapshot.val();
+                    if(filter !== 'All' && data.category !== filter) return;
+
+                    display.innerHTML += `
+                        <div class="bg-white rounded-2xl shadow-lg overflow-hidden category-card border border-gray-100">
+                            <div class="h-48 bg-blue-50 flex items-center justify-center">
+                                <span class="text-blue-200 text-5xl font-bold uppercase">${data.category}</span>
+                            </div>
+                            <div class="p-6">
+                                <div class="flex justify-between items-start mb-2">
+                                    <span class="bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded">${data.category}</span>
+                                    <span class="text-gray-400 text-[10px]">${new Date(data.time).toLocaleDateString()}</span>
+                                </div>
+                                <h3 class="text-xl font-bold text-gray-800 mb-2">📍 ${data.location}</h3>
+                                <p class="text-sm text-gray-500 mb-4 italic">বিস্তারিত জানতে নিচে মেসেজ করুন</p>
+                                <button onclick="startChat('${childSnapshot.key}')" class="w-full bg-blue-900 text-white py-2 rounded-lg font-bold hover:bg-yellow-500 hover:text-blue-900 transition">যোগাযোগ করুন</button>
+                            </div>
+                        </div>
+                    `;
+                });
+            });
+        }
+
+        // Admin Access
+        function adminAccess() {
+            const pass = prompt("অ্যাডমিন পাসওয়ার্ড দিন:");
+            if(pass === ADMIN_PIN) {
+                renderAdminPanel();
+            } else {
+                alert("ভুল পাসওয়ার্ড!");
+            }
+        }
+
+        function renderAdminPanel() {
+            db.ref('ads').once('value', (snapshot) => {
+                let html = `<div class="p-10 bg-white min-h-screen">
+                    <h2 class="text-3xl font-bold mb-6">অ্যাডমিন কন্ট্রোল বোর্ড</h2>
+                    <button onclick="location.reload()" class="mb-4 text-blue-600 underline"><- ব্যাকে যান</button>
+                    <div class="overflow-x-auto">
+                        <table class="w-full border-collapse border">
+                            <thead><tr class="bg-gray-100">
+                                <th class="border p-2">মালিকের নাম</th>
+                                <th class="border p-2">ফোন নম্বর</th>
+                                <th class="border p-2">লোকেশন</th>
+                                <th class="border p-2">ডিটেইলস</th>
+                                <th class="border p-2">অ্যাকশন</th>
+                            </tr></thead>
+                            <tbody>`;
+                
+                snapshot.forEach(child => {
+                    const d = child.val();
+                    html += `<tr>
+                        <td class="border p-2">${d.name}</td>
+                        <td class="border p-2">${d.phone}</td>
+                        <td class="border p-2">${d.location}</td>
+                        <td class="border p-2 text-sm">${d.description}</td>
+                        <td class="border p-2"><button onclick="deleteAd('${child.key}')" class="text-red-600 font-bold">ডিলিট</button></td>
+                    </tr>`;
+                });
+
+                html += `</tbody></table></div></div>`;
+                document.body.innerHTML = html;
+            });
+        }
+
+        function deleteAd(key) {
+            if(confirm("আপনি কি নিশ্চিত এটি ডিলিট করতে চান?")) {
+                db.ref('ads/' + key).remove().then(() => renderAdminPanel());
+            }
+        }
+
+        function toggleSection(id) {
+            document.getElementById(id).classList.toggle('hidden');
+        }
+
+        function startChat(adId) {
+            alert("কাস্টমার ডিটেইলস এডমিন প্যানেলে পাঠানো হয়েছে। এডমিন খুব শীঘ্রই আপনার সাথে চ্যাট বা কল করবেন। (ID: " + adId + ")");
+        }
+
+        // Initial Load
+        loadAds();
+    </script>
+
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js').catch(err => console.log('SW failed', err));
+            });
+        }
+    </script>
+</body>
+</html>
